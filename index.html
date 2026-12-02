@@ -152,7 +152,7 @@ details ul{padding-left:20px;margin:8px 0 0}details li{margin-bottom:6px}
    <details><summary>Cara main</summary><ul>
     <li>Main berdua online: satu orang membuat room (pion biru), lalu mengirim kodenya. Pasangan membuka halaman yang sama, pilih “Gabung room”, dan memasukkan kode (pion merah).</li>
     <li>Setelah host menekan Mulai, dadu, pion, dan kartu muncul bersamaan di kedua HP. Masing-masing hanya bisa mengocok dadu saat gilirannya.</li>
-    <li>Kotak <b style="color:var(--blue)">Truth</b>: jawab jujur. Kotak <b style="color:var(--red)">Dare</b>: lakukan tantangannya. Kotak <b>Pilih</b>: bebas pilih Truth atau Dare.</li>
+    <li>Kotak <b style="color:var(--blue)">Truth</b>: jawab jujur. Kotak <b style="color:var(--red)">Dare</b>: lakukan tantangannya. Kotak <b>Pilih</b>: pasanganmu yang memilihkan Truth atau Dare untukmu.</li>
     <li>Kaki tangga: naik, tapi bayar dengan satu Truth. Kepala ular: turun, lalu lakukan satu Dare.</li>
     <li>Tidak mau? Boleh lewati kartu, tapi pion mundur 3 kotak.</li>
     <li>Yang pertama sampai kotak 36 (“Ketemu!”) menang, yang kalah dapat satu Dare penutup.</li>
@@ -284,7 +284,7 @@ function hostAct(a,from){
  else if(a.a==="done"||a.a==="skip"){if(!u||u.k!=="card"||u.id!==a.ui)return;const p=u.who;
   if(a.a==="skip"){G.pos[p]=Math.max(1,G.pos[p]-3);logG(`${G.names[p]} melewati kartu dan mundur ke kotak ${G.pos[p]}.`)}
   G.ui=null;G.turn=1-p}
- else if(a.a==="pick"){if(!u||u.k!=="pick"||u.id!==a.ui||!may(u.who)||(a.t!=="T"&&a.t!=="D"))return;G.ui=mkCard(a.t,`Kotak ${u.sq} · pilihan sendiri`,u.who)}
+ else if(a.a==="pick"){if(!u||u.k!=="pick"||u.id!==a.ui||!may(1-u.who)||(a.t!=="T"&&a.t!=="D"))return;G.ui=mkCard(a.t,`Kotak ${u.sq} · dipilihkan ${G.names[1-u.who]}`,u.who)}
  else if(a.a==="again"){if(from===1||!G.over)return;newGame(mkCode(),G.mode,G.names);commit();return}
  else return;
  G.ver++;commit();
@@ -376,8 +376,8 @@ function showUi(g){
   const mine=me===-1||me===u.who;
   showM(`<div class="stamp" style="--c:${u.t==="T"?"var(--blue)":"var(--red)"}">${u.t==="T"?"Truth":"Dare"}</div><p class="meta">${esc(u.meta)} · ${esc(MN[g.mode])}</p><h3 id="mt">${mine&&me!==-1?"Untukmu, "+nm(u.who):"Untuk "+nm(u.who)}</h3><p class="q">${esc(u.q)}</p><div class="acts"><button class="btn pri" data-act="done" data-ui="${u.id}">Sudah, lanjut</button><button class="btn" data-act="skip" data-ui="${u.id}">Lewati (mundur 3)</button></div>${me!==-1&&!mine?`<p class="note">Kamu juga boleh menekan tombol setelah ${nm(u.who)} selesai.</p>`:""}`);
  }else if(u.k==="pick"){
-  const mine=me===-1||me===u.who;
-  showM(`<p class="meta">Kotak ${u.sq} · ${esc(MN[g.mode])}</p><h3 id="mt">${nm(u.who)}, pilih sendiri!</h3>${mine?`<p class="note">Mau jawab jujur atau terima tantangan?</p><div class="pick"><button class="btn" data-act="pick" data-t="T" data-ui="${u.id}" style="color:var(--blue)">Truth</button><button class="btn" data-act="pick" data-t="D" data-ui="${u.id}" style="color:var(--red)">Dare</button></div>`:`<p class="note">Menunggu ${nm(u.who)} memilih Truth atau Dare…</p>`}`);
+  const chooser=1-u.who,mine=me===-1||me===chooser;
+  showM(`<p class="meta">Kotak ${u.sq} · ${esc(MN[g.mode])}</p><h3 id="mt">${nm(chooser)}, pilihkan untuk ${nm(u.who)}!</h3>${mine?`<p class="note">${nm(u.who)} mendarat di kotak Pilih. Kamu yang menentukan: Truth atau Dare?</p><div class="pick"><button class="btn" data-act="pick" data-t="T" data-ui="${u.id}" style="color:var(--blue)">Truth</button><button class="btn" data-act="pick" data-t="D" data-ui="${u.id}" style="color:var(--red)">Dare</button></div>`:`<p class="note">Menunggu ${nm(chooser)} memilihkan Truth atau Dare untukmu…</p>`}`);
  }else if(u.k==="win"){
   const l=1-u.w;
   showM(`<div class="stamp" style="--c:var(--acc)">Menang</div><p class="meta">Kotak ${N} · Ketemu!</p><h3 id="mt">${nm(u.w)} sampai duluan!</h3><p class="note">Dare penutup untuk ${nm(l)}:</p><p class="q">${esc(u.q)}</p><div class="acts">${NET==="guest"?`<p class="note" style="flex-basis:100%">Menunggu host memulai ronde baru…</p><button class="btn" data-act="leave">Keluar room</button>`:`<button class="btn pri" data-act="again">Main lagi, kartu baru</button><button class="btn" data-act="${NET==="host"?"leave":"setup"}">${NET==="host"?"Keluar room":"Pengaturan"}</button>`}</div>`);
