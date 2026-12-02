@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ular Tangga Rindu</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, tender, a little daring — a game for two people who are far apart
+   IDEA: an airmail letter — red/blue airmail stripes frame the board, every card arrives as a stamped postcard
+   PICTURE: the snakes-and-ladders board itself, large, with drawn snakes and wooden ladders
+   COLOUR and TYPE: white paper, airmail red + blue, a mode accent (pink / flame / deep red); Plus Jakarta Sans + Caveat handwriting
+   LAYOUT: board first, turn panel beside it; stacks under 820px */
+:root{color-scheme:light dark;--bg:light-dark(#eaeef8,#0c1124);--paper:light-dark(#ffffff,#151c37);--ink:light-dark(#141829,#eef0fa);--mut:light-dark(#5a6180,#a5abc8);--line:light-dark(#d8ddeb,#28315a);--red:#e0303f;--blue:light-dark(#1f4fbf,#7196ff);--acc:#ff4f86;--tT:light-dark(#e2eaff,#1d2a5e);--tD:light-dark(#ffe1e5,#4b1a27);--tQ:light-dark(#fff0bf,#463a12);--c0:light-dark(#f7f8fc,#19203f);--c1:light-dark(#ffffff,#151c37);--ok:light-dark(#16804a,#4fd08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body[data-mode=sweet]{--acc:#ff4f86}body[data-mode=spicy]{--acc:#f2541b}body[data-mode=extreme]{--acc:#b3122d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h1 em{font:700 1.1em Caveat,cursive;color:var(--red);font-style:normal}
+.lead{color:var(--mut);margin:0 0 24px;max-width:62ch}
+.hand{font-family:Caveat,cursive;font-weight:700}
+.air{background:repeating-linear-gradient(135deg,var(--red) 0 14px,transparent 14px 22px,var(--blue) 22px 36px,transparent 36px 44px),var(--paper);padding:9px;border-radius:16px;box-shadow:0 14px 40px -18px rgba(10,20,60,.45)}
+.in{background:var(--paper);border-radius:9px;padding:clamp(16px,3vw,28px)}
+label.f,.f{display:block;font-weight:600;margin-bottom:6px}
+input[type=text]{width:100%;font:inherit;font-size:16px;padding:11px 14px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--c0);color:var(--ink)}
+input:focus-visible,button:focus-visible,.mode:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--c0);padding:5px;border-radius:12px;margin-bottom:10px}
+.tab{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--mut);cursor:pointer}
+.tab.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0002}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 22px}
+.row2.one{grid-template-columns:minmax(0,1fr)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 22px}
+.mode{position:relative;border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:var(--c0);display:flex;flex-direction:column;gap:4px}
+.mode input{position:absolute;opacity:0}
+.mode b{font-size:20px}.mode small{color:var(--mut);font-size:14px}.mode i{font:600 19px/1.15 Caveat,cursive;color:var(--ink);margin-top:6px}
+.mode .age{position:absolute;top:10px;right:10px;font-size:12px;font-weight:700;border:1.5px solid currentColor;border-radius:6px;padding:0 5px;color:var(--mut)}
+.mode[data-m=sweet]{--m:#ff4f86}.mode[data-m=spicy]{--m:#f2541b}.mode[data-m=extreme]{--m:#b3122d}
+.mode:has(input:checked){border-color:var(--m);background:color-mix(in srgb,var(--m) 12%,var(--paper))}
+.mode:has(input:checked) b{color:var(--m)}
+#jcode,.bigcode{text-transform:uppercase;font-weight:800;letter-spacing:.08em}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.big{font-size:18px;padding:14px 26px;width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+.warn{font-size:14px;margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--tQ)}
+details{margin-top:20px;border-top:1px dashed var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+details ul{padding-left:20px;margin:8px 0 0}details li{margin-bottom:6px}
+/* lobby */
+.lob{max-width:560px;margin:0 auto}
+.bigcode{font-size:clamp(40px,11vw,64px);line-height:1;margin:6px 0 14px;color:var(--acc)}
+.plist{list-style:none;padding:0;margin:18px 0}
+.plist li{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line);font-weight:600}
+.plist .st{margin-left:auto;font-size:14px;font-weight:600;color:var(--mut)}
+.plist .st.ok{color:var(--ok)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.acts .btn{flex:1 1 140px}
+/* game */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:18px}
+.top h2{margin:0;font-size:clamp(24px,4vw,32px);line-height:1.1;flex:1 1 220px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:var(--acc);color:#fff;white-space:nowrap}
+.chip.o{background:var(--paper);color:var(--ink);border:1.5px solid var(--line)}
+.chip .lamp{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+.chip .lamp.ok{background:var(--ok)}.chip .lamp.bad{background:var(--red)}
+.game{display:grid;grid-template-columns:minmax(0,580px) minmax(0,330px);gap:26px;justify-content:center;align-items:start}
+.boardbox{padding:7px}
+.board{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--paper)}
+#cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(6,1fr)}
+.cell{position:relative;display:grid;place-items:center;background:var(--c1);border:.5px solid var(--line)}
+.cell.alt{background:var(--c0)}
+.cell.T{background:var(--tT)}.cell.D{background:var(--tD)}.cell.Q{background:var(--tQ)}
+.cell.st,.cell.fin{background:color-mix(in srgb,var(--acc) 22%,var(--paper))}
+.cell .n{position:absolute;top:3px;left:6px;font-size:12px;font-weight:700;color:var(--mut)}
+.cell .k{font:700 clamp(15px,3.4vw,24px)/1 Caveat,cursive}
+.cell.T .k{color:var(--blue)}.cell.D .k{color:var(--red)}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lad line{stroke:#b47a2f;stroke-linecap:round}.lad .r{stroke-width:7}.lad .g{stroke-width:4.5}.lad .sh{stroke:#0003;stroke-width:9}
+.snk path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.snk .b{stroke:#0004;stroke-width:19;transform:translate(2px,3px)}.snk .f{stroke:var(--red);stroke-width:14}.snk .s{stroke:#fff8;stroke-width:4;stroke-dasharray:1 9}
+.snk .h{fill:var(--red)}.snk .e{fill:#fff}.snk .p{fill:#141829}
+.tok{position:absolute;width:10%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);display:grid;place-items:center;color:#fff;font-weight:800;font-size:clamp(12px,2.2vw,17px);box-shadow:0 3px 0 #0005,0 0 0 3px var(--paper);transition:left .16s ease,top .16s ease;z-index:2}
+#tk0{background:var(--blue)}#tk1{background:var(--red)}
+.side{display:flex;flex-direction:column;gap:16px}
+.turn .who{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;line-height:1.2}
+.dot{width:16px;height:16px;border-radius:50%;flex:none}
+.dice{display:flex;align-items:center;gap:16px;margin:16px 0 14px}
+.die{width:78px;height:78px;flex:none;border-radius:16px;background:var(--paper);border:2.5px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:10px;gap:3px}
+.die span{border-radius:50%;margin:2px}.die span.on{background:var(--ink)}
+.die.roll{animation:wob .5s ease}
+@keyframes wob{30%{transform:rotate(-14deg) scale(1.06)}65%{transform:rotate(10deg)}}
+.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:15px}
+.scores div{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}
+.scores b{display:block;font-size:22px}
+.log{list-style:none;margin:0;padding:0;font-size:14px}
+.log li{padding:7px 0;border-bottom:1px dashed var(--line);overflow-wrap:anywhere}
+.log li:first-child{font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:14px;color:var(--mut);margin-top:12px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+/* postcard modal */
+.modal{position:fixed;inset:0;background:#0b1028b3;display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.card{width:min(460px,100%);animation:pop .35s ease}
+@keyframes pop{from{transform:translateY(24px) rotate(-2deg);opacity:0}}
+.card .in{position:relative;padding:26px 24px 22px}
+.stamp{position:absolute;top:16px;right:16px;width:86px;height:98px;border:3px dashed var(--c);border-radius:6px;display:grid;place-items:center;transform:rotate(6deg);color:var(--c);font:700 26px Caveat,cursive;background:color-mix(in srgb,var(--c) 10%,var(--paper))}
+.card .meta{font-size:14px;color:var(--mut);margin:0 100px 4px 0}
+.card h3{margin:0 100px 16px 0;font-size:24px;line-height:1.15;overflow-wrap:anywhere}
+.card .q{font:700 clamp(24px,5vw,30px)/1.2 Caveat,cursive;margin:18px 0 22px;min-height:3em;border-bottom:1.5px solid var(--line);padding-bottom:16px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.pick .btn{font:700 30px Caveat,cursive;min-height:90px}
+.hide{display:none!important}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}.boardbox{max-width:580px;margin:0 auto;width:100%}}
+@media(max-width:600px){.modes{grid-template-columns:minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr)}.air{padding:7px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="sweet">
+
+<!-- SETUP -->
+<section id="setup" class="band">
+ <div class="wrap">
+  <h1>Ular Tangga <em>Rindu</em></h1>
+  <p class="lead">Truth or Dare berbentuk ular tangga untuk pasangan LDR. Buat room, kirim kodenya ke pasanganmu, lalu main bareng dari HP masing-masing sambil video call. Papan dan kartunya diacak ulang setiap sesi.</p>
+  <form id="f" class="air" autocomplete="off"><div class="in">
+   <div class="tabs" role="tablist">
+    <button type="button" class="tab on" data-tab="host" role="tab">Buat room</button>
+    <button type="button" class="tab" data-tab="join" role="tab">Gabung room</button>
+    <button type="button" class="tab" data-tab="local" role="tab">Satu HP</button>
+   </div>
+   <p class="note" id="tabnote"></p>
+   <div class="row2" id="namerow">
+    <div><label class="f" for="n0" id="n0l">Nama kamu</label><input type="text" id="n0" maxlength="16" placeholder="Nama kamu"></div>
+    <div data-for="local"><label class="f" for="n1">Pemain 2 (pion merah)</label><input type="text" id="n1" maxlength="16" placeholder="Nama pasanganmu"></div>
+    <div data-for="join"><label class="f" for="jcode">Kode room dari pasanganmu</label><input type="text" id="jcode" maxlength="8" placeholder="Contoh: K7MPQ2"></div>
+   </div>
+   <div data-for="host local">
+    <span class="f">Tipe permainan</span>
+    <div class="modes">
+     <label class="mode" data-m="sweet"><input type="radio" name="m" value="sweet" checked><b>Sweet</b><small>Manis, hangat, bikin makin kangen.</small><i>“Lagu apa yang selalu bikin kamu ingat aku?”</i></label>
+     <label class="mode" data-m="spicy"><span class="age">18+</span><input type="radio" name="m" value="spicy"><b>Spicy</b><small>Flirty, menggoda, bikin salting.</small><i>“Bisikkan sesuatu yang menggoda ke mic.”</i></label>
+     <label class="mode" data-m="extreme"><span class="age">18+</span><input type="radio" name="m" value="extreme"><b>Extreme</b><small>Blak-blakan, berani, tanpa basa-basi.</small><i>“Rahasia apa yang belum pernah kamu ceritakan?”</i></label>
+    </div>
+   </div>
+   <button class="btn pri big" type="submit" id="go">Buat room</button>
+   <p class="warn hide" id="netmsg"></p>
+   <details><summary>Cara main</summary><ul>
+    <li>Main berdua online: satu orang membuat room (pion biru), lalu mengirim kodenya. Pasangan membuka halaman yang sama, pilih “Gabung room”, dan memasukkan kode (pion merah).</li>
+    <li>Setelah host menekan Mulai, dadu, pion, dan kartu muncul bersamaan di kedua HP. Masing-masing hanya bisa mengocok dadu saat gilirannya.</li>
+    <li>Kotak <b style="color:var(--blue)">Truth</b>: jawab jujur. Kotak <b style="color:var(--red)">Dare</b>: lakukan tantangannya. Kotak <b>Pilih</b>: bebas pilih Truth atau Dare.</li>
+    <li>Kaki tangga: naik, tapi bayar dengan satu Truth. Kepala ular: turun, lalu lakukan satu Dare.</li>
+    <li>Tidak mau? Boleh lewati kartu, tapi pion mundur 3 kotak.</li>
+    <li>Yang pertama sampai kotak 36 (“Ketemu!”) menang, yang kalah dapat satu Dare penutup.</li>
+    <li>Kata aman: siapa pun boleh bilang “pause” kapan saja, tanpa perlu alasan. Jangan memaksa, dan jangan kirim foto yang nantinya kamu sesali.</li>
+   </ul></details>
+  </div></form>
+ </div>
+</section>
+
+<!-- LOBBY -->
+<section id="lobby" class="band hide">
+ <div class="wrap lob">
+  <h1>Ruang <em>tunggu</em></h1>
+  <div class="air"><div class="in">
+   <span class="f" id="lrole">Kode room</span>
+   <div class="bigcode" id="lcode"></div>
+   <div class="acts"><button class="btn" type="button" id="lcopy">Salin kode</button></div>
+   <ul class="plist" id="plist"></ul>
+   <p class="note" id="lmsg"></p>
+   <div class="acts" style="margin-top:16px"><button class="btn pri big" type="button" id="lstart">Mulai main</button><button class="btn" type="button" id="lleave">Keluar room</button></div>
+  </div></div>
+ </div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="band hide">
+ <div class="wrap">
+  <div class="top">
+   <h2><span class="hand" style="color:var(--red);font-size:1.15em">Rindu</span> · <span id="vs"></span></h2>
+   <span class="chip" id="mchip">Sweet</span>
+   <span class="chip o" id="netchip"><span class="lamp" id="lamp"></span><span id="nettxt">Satu HP</span></span>
+   <button class="btn" id="back" type="button">Pengaturan</button>
+  </div>
+  <div class="game">
+   <div class="boardbox air"><div class="board" id="board"><div id="cells"></div><svg id="ov" viewBox="0 0 600 600" aria-hidden="true"></svg><div class="tok" id="tk0"></div><div class="tok" id="tk1"></div></div></div>
+   <div class="side">
+    <div class="air turn"><div class="in">
+     <div class="note" style="margin:0" id="rn">Lemparan ke-1</div>
+     <div class="who"><span class="dot" id="tdot"></span><span id="tname"></span></div>
+     <div class="dice"><div class="die" id="die" aria-live="polite"></div><button class="btn pri big" id="roll" type="button">Kocok dadu</button></div>
+     <div class="scores"><div><span id="s0n"></span><b id="s0"></b></div><div><span id="s1n"></span><b id="s1"></b></div></div>
+     <div class="legend"><span style="--c:var(--tT)">Truth</span><span style="--c:var(--tD)">Dare</span><span style="--c:var(--tQ)">Pilih</span><span style="--c:#b47a2f">Tangga</span><span style="--c:var(--red)">Ular</span></div>
+     <p class="warn hide" id="gmsg"></p>
+    </div></div>
+    <div class="air"><div class="in"><b>Catatan perjalanan</b><ul class="log" id="log"><li>Belum ada lemparan.</li></ul></div></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="card air"><div class="in" id="mbody"></div></div></div>
+
+<script>
+{
+const DECK={
+sweet:{T:[
+"Kapan pertama kali kamu sadar jatuh cinta sama {P}?","Hal kecil apa dari {P} yang paling bikin kamu kangen?","Kalau besok bisa langsung ketemu, hal pertama apa yang mau kamu lakukan?","Lagu apa yang selalu bikin kamu ingat {P}?","Kapan terakhir kali kamu nangis karena kangen?","Chat dari {P} mana yang pernah kamu screenshot dan simpan?","Kebiasaan {P} yang awalnya aneh tapi sekarang malah kamu suka?","Kalau LDR ini selesai, kota mana yang kamu pilih buat tinggal bareng?","Apa yang paling kamu syukuri dari hubungan ini?","Kencan impianmu waktu kita akhirnya ketemu nanti seperti apa?","Ekspresi wajah {P} yang paling kamu suka waktu video call?","Pernah cemburu sama seseorang di sekitar {P}? Siapa?","Apa yang kamu lakukan kalau kangen berat tapi {P} nggak bisa dihubungi?","Panggilan sayang apa yang paling kamu suka dari {P}?","Apa kesan pertamamu waktu pertama kali kenal {P}?","Barang apa di kamarmu yang paling mengingatkan pada {P}?","Satu hal apa yang ingin kamu pelajari dari {P}?","Kalau bisa teleport ke tempat {P} sekarang, kamu mau ngapain di 5 menit pertama?","Mimpi tentang {P} yang paling kamu ingat?","Hal apa yang kamu kagumi dari {P} tapi belum pernah kamu bilang?","Hari terbaik kalian berdua sejauh ini?","Apa yang bikin kamu yakin hubungan jarak jauh ini layak diperjuangkan?","Kalau kalian punya hewan peliharaan bareng, mau dikasih nama apa?","Janji kecil apa yang mau kamu buat untuk {P} bulan ini?","Kapan suara {P} paling bikin kamu tenang?"],
+D:[
+"Nyanyikan reff lagu favorit kalian berdua untuk {P} sekarang.","Kirim voice note 30 detik berisi alasan kamu sayang {P}.","Ganti foto profil chat-mu jadi foto berdua selama 24 jam.","Buat puisi 4 baris tentang {P} dan bacakan dengan penuh perasaan.","Tunjukkan ke kamera barang pemberian {P} yang masih kamu simpan.","Gambar wajah {P} dalam 60 detik, lalu tunjukkan hasilnya.","Peluk bantal seolah itu {P} selama 15 detik, lalu ceritakan rasanya.","Kirim foto pemandangan dari jendelamu sekarang dengan caption romantis.","Ucapkan “aku sayang kamu” dalam 3 bahasa berbeda.","Pasang pengingat untuk mengucapkan selamat pagi ke {P} besok, lalu tunjukkan buktinya.","Ceritakan dongeng 1 menit yang tokoh utamanya kalian berdua.","Pesankan camilan atau kopi online untuk {P} (boleh ditunda sampai besok).","Tirukan cara {P} ngomong waktu lagi manja.","Tatap kamera sambil senyum tanpa ngomong selama 30 detik.","Kirim 5 emoji yang menggambarkan {P}, lalu jelaskan satu per satu.","Dedikasikan satu lagu untuk {P} dan putar sebentar di call.","Rencanakan kencan virtual berikutnya: tanggal, jam, dan aktivitasnya.","Pakai baju atau hoodie yang paling {P} suka sampai game selesai.","Tulis nama {P} di kertas dengan hiasan secantik mungkin, lalu foto.","Scroll sampai ketemu, lalu bacakan chat pertama kalian berdua.","Beri {P} 3 pujian berturut-turut tanpa jeda dan tanpa mengulang.","Kirim selfie dengan ekspresi “kangen maksimal”.","Rekam video 10 detik ucapan selamat tidur untuk {P} diputar nanti malam.","Tiru pose foto favorit {P} dan kirim hasilnya.","Sebutkan 3 hal yang ingin kalian lakukan bareng saat ketemu nanti."]},
+spicy:{T:[
+"Apa yang paling bikin kamu deg-degan waktu video call sama {P}?","Bagian mana dari {P} yang paling sering kamu bayangkan waktu kangen?","Outfit {P} apa yang paling bikin kamu salah fokus?","Pernah mimpi “nakal” tentang {P}? Ceritakan versi sopannya.","Di tempat paling nggak biasa mana kamu ingin mencium {P}?","Kalimat apa dari {P} yang paling bikin kamu salting?","Waktu ketemu nanti, apa yang pertama ingin kamu lakukan begitu kalian cuma berdua?","Aroma parfum seperti apa yang menurutmu paling cocok di {P}?","Ciuman seperti apa yang paling kamu suka: pelan, tiba-tiba, atau lama?","Kapan terakhir kali kamu kepikiran {P} di waktu yang nggak tepat?","Suara {P} yang paling bikin meleleh: bangun tidur, berbisik, atau ketawa?","Skala 1–10, seberapa kangen kamu sama sentuhan {P} sekarang?","Kencan romantis paling berani apa yang pernah kamu bayangkan bareng {P}?","Pakaian tidur favoritmu apa? Jujur.","Bagian dirimu mana yang paling kamu suka kalau {P} perhatikan?","Pernah pura-pura sibuk padahal lagi lihat-lihat foto {P}?","Kebiasaan {P} apa yang diam-diam menurutmu seksi?","Kalau malam ini {P} ada di sebelahmu, kamu mau dia pakai baju apa?","Chat {P} seperti apa yang paling bikin kamu tergoda?","Kamu tipe yang suka dimanja atau memanjakan?","Pelukan dari belakang atau dari depan? Kenapa?","Foto {P} mana yang menurutmu paling menggoda?","Hal romantis-nakal apa yang ingin kamu coba waktu ketemu nanti?","Pernah salah kirim chat mesra ke orang lain?","Apa yang paling susah kamu tahan waktu video call larut malam?"],
+D:[
+"Bisikkan sesuatu yang menggoda ke mikrofon selama 10 detik.","Kirim selfie dengan tatapan paling menggoda yang kamu punya.","Deskripsikan ciuman yang ingin kamu berikan ke {P} saat ketemu nanti.","Gigit bibir sambil menatap kamera 5 detik tanpa tertawa.","Ganti nama kontak {P} jadi panggilan paling mesra versimu, tunjukkan buktinya.","Kirim voice note “selamat malam” dengan suara paling lembut dan pelan.","Slow dance 20 detik di depan kamera dengan lagu pilihan {P}.","Bisikkan 3 hal yang ingin kamu lakukan bersama {P} saat ketemu.","Kirim chat flirting terbaikmu sekarang, lalu {P} memberi nilai 1–10.","Semprot parfum favoritmu dan deskripsikan wanginya seolah {P} sedang menciumnya.","Tunjukkan baju tidur yang akan kamu pakai malam ini.","Dekatkan kamera ke wajah dan beri ciuman jarak jauh paling dramatis.","Biarkan {P} memilih pose foto untukmu, lalu kirim hasilnya.","Kedipkan mata ke kamera dengan gaya paling genit, 3 kali.","Ketik “Aku kangen kamu banget, terutama…” lalu selesaikan dengan jujur.","Rapikan rambut dengan gaya paling memesona dan berpose ala model 10 detik.","Sebutkan 5 hal dari {P} yang kamu suka, dari ujung kepala ke bawah.","Bacakan gombalan yang dipilihkan {P} dengan nada paling menggoda.","Matikan lampu, senter HP di bawah dagu, lalu nyatakan cinta dengan suara rendah.","Kirim foto senyummu dari jarak dekat.","Gombali {P} pakai nama makanan sampai dia salting.","Tunjukkan tempat tidurmu dan bilang di sisi mana {P} akan tidur nanti.","Jawab telepon berikutnya dari {P} dengan “Halo, sayangku yang paling menggoda”.","Ceritakan skenario kencan malam yang ideal dalam 30 detik, sambil berbisik.","Lepas satu aksesori (jam, kalung, ikat rambut) dengan gaya paling dramatis."]},
+extreme:{T:[
+"Apa ketakutan terbesarmu tentang hubungan jarak jauh kita?","Pernah tergoda sama orang lain selama LDR? Ceritakan jujur.","Hal apa dari {P} yang diam-diam bikin kesal tapi belum pernah kamu bilang?","Rahasia apa yang belum pernah kamu ceritakan ke {P}?","Pernah cek media sosial mantan {P}? Kapan terakhir?","Kalau hubungan ini harus selesai, apa yang paling kamu sesali?","Kebohongan kecil apa yang terakhir kamu bilang ke {P}?","Pernah membandingkan {P} dengan mantan? Dalam hal apa?","Hal paling memalukan apa yang pernah kamu lakukan karena cemburu?","Hal paling berani apa yang ingin kamu coba bareng {P} tapi belum berani bilang?","Pernah ragu sama hubungan ini? Kapan, dan kenapa?","Kesalahan apa yang membuat kamu nggak bisa memaafkan {P}?","Siapa orang di sekitar {P} yang paling bikin kamu insecure?","Pernah sengaja nggak balas chat {P}? Kenapa?","Fantasi romantis paling liar tentang {P} yang berani kamu ucapkan sekarang?","Apa yang kamu inginkan dari {P} tapi belum pernah kamu minta?","Pernah stalking akun seseorang yang dekat dengan {P}?","Hal tergila apa yang rela kamu lakukan supaya bisa ketemu {P} besok?","Kalau boleh mengubah satu hal dari {P}, apa itu?","Menurutmu siapa yang lebih sayang di hubungan ini, kamu atau {P}?","Apa rencana konkretmu supaya kita nggak LDR lagi? Kapan?","Bacakan 3 riwayat pencarian teratas di HP-mu.","Chat paling “nakal” apa yang pernah kamu ketik lalu hapus sebelum dikirim ke {P}?","Kamu lebih takut kehilangan {P}, atau kehilangan dirimu sendiri dalam hubungan ini?","Satu hal apa yang perlu kita perbaiki mulai minggu ini?"],
+D:[
+"Scroll 10 foto terakhir di galerimu di depan kamera.","Posting story “Kangen {P}” lengkap dengan fotonya, tahan 1 jam.","Kirim pesan ke sahabatmu tentang betapa kamu tergila-gila sama {P}, tunjukkan buktinya.","Biarkan {P} menulis ulang bio media sosialmu selama 24 jam.","Tunjukkan daftar chat teratasmu di depan kamera selama 10 detik.","Nyanyikan lagu cinta sekeras mungkin dengan jendela terbuka.","Kirim voice note 1 menit berisi pengakuan perasaan terdalam untuk {P}, tanpa jeda.","Push-up atau sit-up 15 kali sambil mengucapkan “aku sayang {P}” di setiap hitungan.","Pakai filter paling konyol pilihan {P} sampai giliranmu berikutnya.","Makan satu sendok sesuatu dari dapurmu yang dipilih {P} (yang aman dimakan!).","Kirim “aku kangen” ke {P} lewat 3 aplikasi berbeda sekaligus.","Joget bebas 30 detik, satu badan masuk kamera, dengan lagu pilihan {P}.","Bacakan chat paling memalukan yang pernah kamu kirim ke {P}.","Tulis “Milik {P}” di tanganmu dengan pulpen, jangan dihapus sampai besok.","Rekam video 15 detik menirukan {P} waktu lagi ngambek.","Ceritakan kencan paling berani yang ingin kamu lakukan bareng {P}, sambil berbisik 30 detik.","Buka lemarimu dan biarkan {P} memilih outfit untuk video call berikutnya.","Lepas jaket dan kaus kaki dengan gaya paling dramatis, diiringi musik ala film.","Ketik satu pesan sopan dari akunmu ke teman pilihanmu, kata-katanya didiktekan {P}.","Kirim foto dirimu sekarang juga: tanpa filter, tanpa pose.","Rekam video janji untuk {P} sebagai kapsul waktu yang dibuka saat ketemu.","Biarkan {P} memilih wallpaper HP-mu untuk seminggu.","Basuh wajah dengan air dingin di depan kamera.","Nyatakan cinta ke {P} ala lamaran: suara lantang, sambil berlutut.","Jawab satu Truth yang dipilih sendiri oleh {P}, tanpa boleh dilewati."]}
+};
+const MN={sweet:"Sweet",spicy:"Spicy",extreme:"Extreme"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+function seedOf(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^h>>>16)>>>0}
+function rng(str){let a=seedOf(str);return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const shuffle=(arr,r)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ABC="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const mkCode=()=>Array.from({length:6},()=>ABC[Math.floor(Math.random()*ABC.length)]).join("");
+const N=36,C=6;
+const rowOf=k=>Math.floor((k-1)/C);
+const colOf=k=>{const i=k-1,r=Math.floor(i/C);return r%2===0?i%C:C-1-i%C};
+const xy=k=>[(colOf(k)+.5)*100,(C-1-rowOf(k)+.5)*100];
+
+// ---------- network & state ----------
+let R=null,Rready=false,ROOM=null,NET="local",roomCode="",myName="",tab="host",timer=0;
+let G=null,H=null;                     // G: shared game state (host/local only), H: host-private deck
+let B=null,boardKey="",disp=[1,1],dispNames=["",""];
+let latest=null,shown=null,busyView=false,seenLast=null,uiShown=null,waiting=false;
+
+function makeBoard(r){
+ const jump={},used=new Set([1,N]),ri=(a,b)=>a+Math.floor(r()*(b-a+1));
+ let t=0,l=0,s=0;
+ while(l<4&&t++<800){const a=ri(2,26),b=ri(a+6,Math.min(N-1,a+15));if(used.has(a)||used.has(b)||rowOf(b)<=rowOf(a))continue;jump[a]=b;used.add(a);used.add(b);l++}
+ t=0;
+ while(s<4&&t++<800){const h=ri(9,N-1),e=ri(Math.max(2,h-15),h-6);if(used.has(h)||used.has(e)||rowOf(e)>=rowOf(h))continue;jump[h]=e;used.add(h);used.add(e);s++}
+ const free=shuffle([...Array(N).keys()].map(i=>i+1).filter(k=>!used.has(k)),r),type={};
+ free.forEach((k,i)=>{const f=i/free.length;type[k]=f<.34?"T":f<.68?"D":f<.8?"Q":""});
+ return{jump,type};
+}
+function newGame(code,mode,names){
+ const r=rng(code+"|"+mode);makeBoard(r);
+ H={deck:{T:shuffle(DECK[mode].T,r),D:shuffle(DECK[mode].D,r)},ix:{T:0,D:0}};
+ const ver=G?G.ver+1:1;
+ G={ver,code,mode,names,pos:[1,1],turn:0,n:0,u:G?G.u:0,log:[],over:false,ui:null,last:null};
+ ensureBoard(G);
+}
+function draw(t){const d=H.deck[t],c=d[H.ix[t]%d.length];H.ix[t]++;return c}
+function logG(t){G.log.unshift(t);G.log=G.log.slice(0,7)}
+function mkCard(t,meta,p){return{id:++G.u,k:"card",t,q:draw(t).replaceAll("{P}",G.names[1-p]),meta,who:p}}
+
+function doRoll(){
+ const p=G.turn,who=G.names[p],v=1+Math.floor(Math.random()*6);G.n++;
+ const from=G.pos[p],to=Math.min(N,from+v);let jump=0;
+ if(to===N){G.pos[p]=N;G.over=true;logG(`${who} melempar ${v} dan sampai di kotak ${N}!`);G.ui={id:++G.u,k:"win",w:p,q:draw("D").replaceAll("{P}",who)}}
+ else{
+  jump=B.jump[to]||0;G.pos[p]=jump||to;
+  if(jump>to){logG(`${who} melempar ${v}, naik tangga ${to} → ${jump}.`);G.ui=mkCard("T",`Naik tangga ke kotak ${jump}. Bayarannya: satu Truth`,p)}
+  else if(jump){logG(`${who} melempar ${v}, kena ular ${to} → ${jump}.`);G.ui=mkCard("D",`Kena ular, turun ke kotak ${jump}. Hukumannya: satu Dare`,p)}
+  else{const t=B.type[to];logG(`${who} melempar ${v} → kotak ${to}${t==="T"?" (Truth)":t==="D"?" (Dare)":t==="Q"?" (Pilih)":""}.`);
+   if(t==="T"||t==="D")G.ui=mkCard(t,`Kotak ${to}`,p);else if(t==="Q")G.ui={id:++G.u,k:"pick",sq:to,who:p};else G.turn=1-p}
+ }
+ G.last={id:G.code+":"+G.n,p,v,from,to,jump};
+}
+// a = action; from = device's player (0 host, 1 guest) or -1 for a shared single device
+function hostAct(a,from){
+ if(!G||!a||typeof a!=="object")return;
+ const may=p=>from===-1||from===p,u=G.ui;
+ if(a.a==="roll"){if(G.over||u||!may(G.turn))return;doRoll()}
+ else if(a.a==="done"||a.a==="skip"){if(!u||u.k!=="card"||u.id!==a.ui)return;const p=u.who;
+  if(a.a==="skip"){G.pos[p]=Math.max(1,G.pos[p]-3);logG(`${G.names[p]} melewati kartu dan mundur ke kotak ${G.pos[p]}.`)}
+  G.ui=null;G.turn=1-p}
+ else if(a.a==="pick"){if(!u||u.k!=="pick"||u.id!==a.ui||!may(u.who)||(a.t!=="T"&&a.t!=="D"))return;G.ui=mkCard(a.t,`Kotak ${u.sq} · pilihan sendiri`,u.who)}
+ else if(a.a==="again"){if(from===1||!G.over)return;newGame(mkCode(),G.mode,G.names);commit();return}
+ else return;
+ G.ver++;commit();
+}
+const snap=()=>JSON.parse(JSON.stringify(G));
+function commit(){view(snap());broadcast()}
+function broadcast(){if(NET==="host"&&ROOM&&G)ROOM.emit("state",G).catch(()=>{})}
+function act(a){
+ if(NET==="guest"){
+  if(!ROOM)return;waiting=true;upd();
+  ROOM.emit("req",a).catch(e=>{waiting=false;upd();if(e&&e.code==="not_permitted")gmsg("Akunmu hanya bisa menonton di halaman ini. Minta pasanganmu memberi akses minimal Contributor (bukan Viewer) saat membagikan link.")});
+  setTimeout(()=>{if(waiting){waiting=false;upd();uiShown=null;if(shown)showUi(shown)}},5000);
+ }else hostAct(a,NET==="host"?0:-1);
+}
+
+// ---------- view ----------
+function ensureBoard(g){const k=g.code+"|"+g.mode;if(k===boardKey)return;boardKey=k;B=makeBoard(rng(k));disp=g.pos.slice();renderBoard()}
+function ladder([x1,y1],[x2,y2]){
+ const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),nx=-dy/L*13,ny=dx/L*13,n=Math.max(3,Math.floor(L/28));
+ let g="";for(let i=1;i<n;i++){const t=i/n,x=x1+dx*t,y=y1+dy*t;g+=`<line class="g" x1="${x+nx}" y1="${y+ny}" x2="${x-nx}" y2="${y-ny}"/>`}
+ const rail=(o,c)=>`<line class="${c}" x1="${x1+o*nx}" y1="${y1+o*ny}" x2="${x2+o*nx}" y2="${y2+o*ny}"/>`;
+ return`<g class="lad"><g transform="translate(3 4)">${rail(1,"sh")}${rail(-1,"sh")}</g>${rail(1,"r")}${rail(-1,"r")}${g}</g>`;
+}
+function snake([x1,y1],[x2,y2],k){
+ const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),px=-dy/L,py=dx/L,w=k%2?1:-1;let d="";
+ for(let i=0;i<=28;i++){const t=i/28,o=Math.sin(t*Math.PI*3)*20*w*(1-t*.5);d+=(i?"L":"M")+(x1+dx*t+px*o).toFixed(1)+" "+(y1+dy*t+py*o).toFixed(1)}
+ return`<g class="snk"><path class="b" d="${d}"/><path class="f" d="${d}"/><path class="s" d="${d}"/><ellipse class="h" cx="${x1}" cy="${y1}" rx="19" ry="16"/><circle class="e" cx="${x1-7}" cy="${y1-4}" r="4.5"/><circle class="e" cx="${x1+7}" cy="${y1-4}" r="4.5"/><circle class="p" cx="${x1-7}" cy="${y1-3}" r="2"/><circle class="p" cx="${x1+7}" cy="${y1-3}" r="2"/></g>`;
+}
+function renderBoard(){
+ const {jump,type}=B;let h="";
+ for(let dr=0;dr<C;dr++){const row=C-1-dr;for(let c=0;c<C;c++){
+  const k=row*C+(row%2===0?c:C-1-c)+1;let cls="cell"+((dr+c)%2?" alt":""),lab="";
+  if(k===1){cls+=" st";lab="Mulai"}else if(k===N){cls+=" fin";lab="Ketemu!"}
+  else if(type[k]==="T"){cls+=" T";lab="Truth"}else if(type[k]==="D"){cls+=" D";lab="Dare"}else if(type[k]==="Q"){cls+=" Q";lab="Pilih"}
+  h+=`<div class="${cls}"><span class="n">${k}</span><span class="k">${lab}</span></div>`}}
+ $("#cells").innerHTML=h;
+ let lad="",sn="";for(const [a,b] of Object.entries(jump)){const k=+a;if(b>k)lad+=ladder(xy(k),xy(b));else sn+=snake(xy(k),xy(b),k)}
+ $("#ov").innerHTML=lad+sn;place();
+}
+function place(){
+ const same=disp[0]===disp[1];
+ [0,1].forEach(p=>{const [x,y]=xy(disp[p]),o=same?(p?2.6:-2.6):0,t=$("#tk"+p);t.style.left=(x/6+o)+"%";t.style.top=(y/6+o*.6)+"%";t.textContent=(String(dispNames[p]||"").trim()[0]||"?").toUpperCase()});
+ $("#s0").textContent="Kotak "+disp[0];$("#s1").textContent="Kotak "+disp[1];
+}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function face(v){$("#die").innerHTML=[...Array(9).keys()].map(i=>`<span class="${PIPS[v].includes(i)?"on":""}"></span>`).join("");$("#die").setAttribute("aria-label","Dadu: "+v)}
+const myP=()=>NET==="host"?0:NET==="guest"?1:-1;
+function upd(){
+ const g=shown||latest;if(!g)return;const p=g.turn,mine=NET==="local"||myP()===p;
+ $("#tname").textContent=g.over?"Permainan selesai":(NET!=="local"&&mine?"Giliranmu, ":"Giliran ")+g.names[p];
+ $("#tdot").style.background=p?"var(--red)":"var(--blue)";
+ $("#rn").textContent="Lemparan ke-"+(g.n+1);
+ const r=$("#roll");r.disabled=busyView||g.over||!!g.ui||!mine||waiting||(NET==="guest"&&!ROOM);
+ r.textContent=waiting?"Mengirim…":mine||g.over?"Kocok dadu":"Tunggu giliran";
+}
+function view(g){latest=g;if(!busyView)pump()}
+async function pump(){
+ busyView=true;
+ while(latest&&latest!==shown){const g=latest;if(await renderOne(g))shown=g;else if(latest===g){latest=shown;break}}
+ busyView=false;upd();
+}
+async function renderOne(g){
+ if(shown&&g.ver<=shown.ver)return false;
+ document.body.dataset.mode=g.mode;dispNames=g.names.slice();
+ $("#vs").textContent=g.names[0]+" & "+g.names[1];$("#mchip").textContent=MN[g.mode];
+ $("#s0n").textContent=g.names[0];$("#s1n").textContent=g.names[1];
+ ensureBoard(g);
+ const L=g.last;
+ if(L&&L.id!==seenLast){
+  seenLast=L.id;hideM();uiShown=null;busyView=true;upd();
+  const die=$("#die");die.classList.remove("roll");void die.offsetWidth;die.classList.add("roll");
+  for(let i=0;i<5&&!RM;i++){face(1+Math.floor(Math.random()*6));await wait(80)}
+  face(L.v);await wait(200);
+  disp[L.p]=L.from;place();
+  for(let k=L.from+1;k<=L.to;k++){disp[L.p]=k;place();await wait(170)}
+  if(L.jump){await wait(250);disp[L.p]=L.jump;place();await wait(420)}
+ }else if(!L)face(1);
+ disp=g.pos.slice();place();
+ $("#log").innerHTML=g.log.length?g.log.map(t=>`<li>${esc(t)}</li>`).join(""):"<li>Belum ada lemparan.</li>";
+ showUi(g);return true;
+}
+function showM(html){$("#mbody").innerHTML=html;$("#modal").classList.add("on");const b=$("#mbody button:not(:disabled)");if(b)b.focus()}
+function hideM(){$("#modal").classList.remove("on")}
+function showUi(g){
+ const u=g.ui;if(!u){hideM();uiShown=null;return}
+ const key=g.code+":"+u.id;if(uiShown===key)return;uiShown=key;
+ const me=myP(),nm=i=>esc(g.names[i]);
+ if(u.k==="card"){
+  const mine=me===-1||me===u.who;
+  showM(`<div class="stamp" style="--c:${u.t==="T"?"var(--blue)":"var(--red)"}">${u.t==="T"?"Truth":"Dare"}</div><p class="meta">${esc(u.meta)} · ${esc(MN[g.mode])}</p><h3 id="mt">${mine&&me!==-1?"Untukmu, "+nm(u.who):"Untuk "+nm(u.who)}</h3><p class="q">${esc(u.q)}</p><div class="acts"><button class="btn pri" data-act="done" data-ui="${u.id}">Sudah, lanjut</button><button class="btn" data-act="skip" data-ui="${u.id}">Lewati (mundur 3)</button></div>${me!==-1&&!mine?`<p class="note">Kamu juga boleh menekan tombol setelah ${nm(u.who)} selesai.</p>`:""}`);
+ }else if(u.k==="pick"){
+  const mine=me===-1||me===u.who;
+  showM(`<p class="meta">Kotak ${u.sq} · ${esc(MN[g.mode])}</p><h3 id="mt">${nm(u.who)}, pilih sendiri!</h3>${mine?`<p class="note">Mau jawab jujur atau terima tantangan?</p><div class="pick"><button class="btn" data-act="pick" data-t="T" data-ui="${u.id}" style="color:var(--blue)">Truth</button><button class="btn" data-act="pick" data-t="D" data-ui="${u.id}" style="color:var(--red)">Dare</button></div>`:`<p class="note">Menunggu ${nm(u.who)} memilih Truth atau Dare…</p>`}`);
+ }else if(u.k==="win"){
+  const l=1-u.w;
+  showM(`<div class="stamp" style="--c:var(--acc)">Menang</div><p class="meta">Kotak ${N} · Ketemu!</p><h3 id="mt">${nm(u.w)} sampai duluan!</h3><p class="note">Dare penutup untuk ${nm(l)}:</p><p class="q">${esc(u.q)}</p><div class="acts">${NET==="guest"?`<p class="note" style="flex-basis:100%">Menunggu host memulai ronde baru…</p><button class="btn" data-act="leave">Keluar room</button>`:`<button class="btn pri" data-act="again">Main lagi, kartu baru</button><button class="btn" data-act="${NET==="host"?"leave":"setup"}">${NET==="host"?"Keluar room":"Pengaturan"}</button>`}</div>`);
+ }
+}
+$("#modal").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b||b.disabled)return;const a=b.dataset.act;
+ if(a==="leave"){hideM();return leave()}
+ if(a==="setup"){hideM();return toSetup()}
+ if(NET==="guest")$("#mbody").querySelectorAll("button[data-ui]").forEach(x=>x.disabled=true);
+ act({a,ui:+b.dataset.ui||0,t:b.dataset.t});
+});
+function gmsg(t){const m=$("#gmsg");m.textContent=t;m.classList.toggle("hide",!t)}
+
+// ---------- screens ----------
+function screen(id){["setup","lobby","game"].forEach(s=>$("#"+s).classList.toggle("hide",s!==id));window.scrollTo(0,0)}
+function resetView(){latest=null;shown=null;seenLast=null;uiShown=null;boardKey="";waiting=false;hideM();gmsg("")}
+function toSetup(){hideM();G=null;screen("setup")}
+function peersOf(role){return ROOM?ROOM.peers().filter(p=>!p.isMe&&p.kind==="viewer"&&p.presence&&p.presence.role===role):[]}
+const pname=p=>String((p&&p.presence&&p.presence.name)||"Pasangan").slice(0,16);
+function netUI(){
+ const lamp=$("#lamp"),t=$("#nettxt");
+ $("#back").textContent=NET==="local"?"Pengaturan":"Keluar room";
+ if(NET==="local"){lamp.className="lamp";t.textContent="Satu HP";return}
+ const other=peersOf(NET==="host"?"guest":"host")[0];
+ lamp.className="lamp "+(other?"ok":"bad");
+ t.textContent=(other?pname(other)+" terhubung":(NET==="host"?"Pasangan terputus":"Host terputus"))+" · "+roomCode;
+}
+function lobbyUI(){
+ if(!ROOM)return;
+ $("#lcode").textContent=roomCode;
+ const host=NET==="host",other=peersOf(host?"guest":"host")[0];
+ const rows=[[host?"Kamu (host, pion biru)":"Kamu (pion merah)",esc(myName),true]];
+ rows.push(host?["Pasangan (pion merah)",other?esc(pname(other)):"",!!other]:["Host (pion biru)",other?esc(pname(other)):"",!!other]);
+ $("#plist").innerHTML=rows.map(([l,n,ok])=>`<li><span class="dot" style="background:${l.includes("biru")?"var(--blue)":"var(--red)"}"></span><span>${l}${n?": "+n:""}</span><span class="st ${ok?"ok":""}">${ok?"Terhubung":"Menunggu…"}</span></li>`).join("");
+ $("#lstart").classList.toggle("hide",!host);$("#lstart").disabled=!other;
+ if(host)$("#lmsg").textContent=other?"Pasanganmu sudah masuk. Tekan Mulai main.":"Kirim kode di atas ke pasanganmu. Dia membuka link halaman ini, pilih “Gabung room”, lalu masukkan kode.";
+ else{const m=other&&other.presence.mode;$("#lmsg").textContent=other?`Terhubung. Tipe permainan: ${MN[m]||"-"}. Menunggu host menekan Mulai main…`:"Mencari host… Pastikan kodenya benar dan pasanganmu masih membuka ruang tunggu."}
+}
+async function openRoom(code,host){
+ const r=await R.join("ular-tangga-rindu-"+code.toLowerCase(),host);ROOM=r;roomCode=code;
+ r.onPeers(ch=>{lobbyUI();netUI();if(NET==="host"&&G&&ch.joined.some(p=>!p.isMe))broadcast()},()=>{});
+ r.onConnection(()=>netUI(),()=>{});
+ return r;
+}
+async function createRoom(name,mode){
+ let code=mkCode();for(let i=0;;i++){try{await openRoom(code,true);break}catch(e){if(e&&e.type==="unavailable-id"&&i<3){code=mkCode();continue}throw e}}NET="host";myName=name;
+ ROOM.presence({role:"host",name,mode}).catch(()=>{});
+ ROOM.on("req",m=>{if(m.isMe||!G)return;hostAct(m.data,1)},()=>{});
+ ROOM.on("hello",m=>{if(!m.isMe)broadcast()},()=>{});
+ clearInterval(timer);timer=setInterval(broadcast,5000);
+ $("#lrole").textContent="Kode room kamu";G=null;
+ document.body.dataset.mode=mode;$("#lstart").dataset.mode=mode;
+ screen("lobby");lobbyUI();
+}
+async function joinRoom(name,code){
+ await openRoom(code,false);NET="guest";myName=name;resetView();
+ ROOM.presence({role:"guest",name}).catch(()=>{});
+ ROOM.on("state",m=>{
+  if(m.isMe)return;const h=peersOf("host")[0];if(h&&m.peer!==h.peer)return;
+  const g=clean(m.data);if(!g)return;waiting=false;
+  if($("#game").classList.contains("hide")){screen("game");netUI()}
+  view(g);
+ },()=>{});
+ ROOM.emit("hello",{}).catch(()=>{});
+ $("#lrole").textContent="Kamu masuk ke room";
+ screen("lobby");lobbyUI();
+}
+function clean(g){
+ if(!g||typeof g!=="object"||!MN[g.mode]||typeof g.code!=="string"||!/^[A-Z0-9]{3,10}$/.test(g.code))return null;
+ const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+ if(!Array.isArray(g.names)||g.names.length!==2||!Array.isArray(g.pos)||!g.pos.every(v=>int(v,1,N))||!int(g.turn,0,1)||!int(g.ver,0,1e9)||!int(g.n,0,1e6))return null;
+ const s=v=>String(v==null?"":v).slice(0,300);
+ const o={ver:g.ver,code:g.code,mode:g.mode,names:g.names.map(v=>s(v).slice(0,16)),pos:g.pos.slice(),turn:g.turn,n:g.n,over:!!g.over,log:Array.isArray(g.log)?g.log.slice(0,7).map(s):[],ui:null,last:null};
+ const u=g.ui;
+ if(u&&typeof u==="object"&&int(u.id,0,1e9)){
+  if(u.k==="card"&&(u.t==="T"||u.t==="D")&&int(u.who,0,1))o.ui={id:u.id,k:"card",t:u.t,q:s(u.q),meta:s(u.meta),who:u.who};
+  else if(u.k==="pick"&&int(u.sq,1,N)&&int(u.who,0,1))o.ui={id:u.id,k:"pick",sq:u.sq,who:u.who};
+  else if(u.k==="win"&&int(u.w,0,1))o.ui={id:u.id,k:"win",w:u.w,q:s(u.q)};
+ }
+ const L=g.last;
+ if(L&&typeof L==="object"&&int(L.p,0,1)&&int(L.v,1,6)&&int(L.from,1,N)&&int(L.to,1,N)&&int(L.jump,0,N)&&L.to>=L.from)o.last={id:s(L.id),p:L.p,v:L.v,from:L.from,to:L.to,jump:L.jump};
+ return o;
+}
+function leave(){
+ clearInterval(timer);if(ROOM)ROOM.leave().catch(()=>{});ROOM=null;NET="local";G=null;resetView();screen("setup");netMsg();
+}
+$("#lstart").addEventListener("click",()=>{
+ const guest=peersOf("guest")[0];if(!guest)return;
+ resetView();G=null;newGame(mkCode(),$("#lstart").dataset.mode||"sweet",[myName,pname(guest)]);
+ screen("game");netUI();commit();
+});
+$("#lleave").addEventListener("click",leave);
+$("#lcopy").addEventListener("click",async()=>{const b=$("#lcopy");try{await navigator.clipboard.writeText(roomCode);b.textContent="Tersalin"}catch(e){b.textContent=roomCode}setTimeout(()=>b.textContent="Salin kode",1800)});
+$("#roll").addEventListener("click",()=>act({a:"roll"}));
+$("#back").addEventListener("click",()=>{
+ const b=$("#back"),g=shown;
+ if(g&&g.n>0&&!g.over&&b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Yakin? Klik lagi";setTimeout(()=>{b.dataset.sure="";netUI()},2500);return}
+ b.dataset.sure="";if(NET==="local")toSetup();else leave();
+});
+
+// ---------- setup form ----------
+const NOTES={host:"Kamu jadi host (pion biru). Setelah room dibuat, kirim kodenya ke pasanganmu.",join:"Masukkan kode room dari pasanganmu. Kamu jadi pion merah, tipe permainan mengikuti host.",local:"Main berdua di satu HP, atau satu orang share screen saat video call."};
+function setTab(t){
+ tab=t;document.querySelectorAll(".tab").forEach(b=>{b.classList.toggle("on",b.dataset.tab===t);b.setAttribute("aria-selected",b.dataset.tab===t)});
+ document.querySelectorAll("[data-for]").forEach(el=>el.classList.toggle("hide",!el.dataset.for.split(" ").includes(t)));
+ $("#tabnote").textContent=NOTES[t];$("#n0l").textContent=t==="local"?"Pemain 1 (pion biru)":"Nama kamu";
+ $("#go").textContent=t==="host"?"Buat room":t==="join"?"Gabung room":"Mulai main";netMsg();
+}
+function netMsg(){
+ const m=$("#netmsg"),online=tab!=="local";
+ if(!online){m.classList.add("hide");$("#go").disabled=false;return}
+ if(!Rready){m.textContent="Menyiapkan koneksi online…";m.classList.remove("hide");$("#go").disabled=true;return}
+ if(!R){m.textContent="Modul online gagal dimuat. Cek koneksi internet lalu muat ulang halaman. Sementara itu, kalian tetap bisa main lewat tab “Satu HP”.";m.classList.remove("hide");$("#go").disabled=true;return}
+ m.classList.add("hide");$("#go").disabled=false;
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+document.querySelectorAll('input[name=m]').forEach(i=>i.addEventListener("change",()=>document.body.dataset.mode=i.value));
+$("#f").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const n0=$("#n0").value.trim(),mode=document.querySelector("input[name=m]:checked").value;
+ try{localStorage.setItem("utr-names",JSON.stringify([n0,$("#n1").value.trim()]))}catch(err){}
+ if(tab==="local"){NET="local";resetView();G=null;newGame(mkCode(),mode,[n0||"Kamu",$("#n1").value.trim()||"Sayang"]);screen("game");netUI();commit();return}
+ if(!R)return;
+ const go=$("#go"),m=$("#netmsg");go.disabled=true;
+ try{
+  if(tab==="host")await createRoom(n0||"Kamu",mode);
+  else{const code=$("#jcode").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(code.length<4){m.textContent="Kode room belum benar. Isi 6 huruf/angka dari pasanganmu.";m.classList.remove("hide");go.disabled=false;return}await joinRoom(n0||"Sayang",code)}
+ }catch(err){ROOM=null;NET="local";const ty=err&&err.type;m.textContent=ty==="peer-unavailable"?"Room tidak ditemukan. Cek kodenya, dan pastikan pasanganmu masih membuka ruang tunggu.":ty==="timeout"?"Koneksi terlalu lama. Coba lagi, atau ganti jaringan (misalnya dari data seluler ke Wi-Fi).":"Gagal terhubung ke room. Cek koneksi internet lalu coba lagi.";m.classList.remove("hide")}
+ go.disabled=false;
+});
+document.addEventListener("keydown",e=>{if(e.key===" "&&!$("#game").classList.contains("hide")&&!$("#modal").classList.contains("on")&&e.target.tagName!=="INPUT"&&e.target.tagName!=="BUTTON"&&!$("#roll").disabled){e.preventDefault();act({a:"roll"})}});
+try{const n=JSON.parse(localStorage.getItem("utr-names")||"null");if(n){$("#n0").value=n[0]||"";$("#n1").value=n[1]||""}}catch(e){}
+setTab("host");face(1);
+// PeerJS adapter: same calls the game uses (emit/on/presence/peers/onPeers/onConnection/leave)
+function peerRoom(){return{join:(name,host)=>new Promise((res,rej)=>{
+ const P=window.Peer;let peer,done=false,myPres={};const conns=new Map(),pres={},subs={},ps=[],cs=[];
+ const list=()=>[{peer:"me",isMe:true,sameTab:true,kind:"viewer",guest:false,by:null,presence:myPres,updatedAt:0},...[...conns.keys()].map(id=>({peer:id,isMe:false,sameTab:false,kind:"viewer",guest:false,by:null,presence:pres[id]||{},updatedAt:0}))];
+ const fire=(joined=[],left=[])=>{const arr=list();ps.forEach(f=>{try{f({peers:arr,joined,left,updated:[]})}catch(e){}})};
+ const conOk=()=>cs.forEach(f=>{try{f(host||conns.size>0)}catch(e){}});
+ const wire=c=>{
+  c.on("open",()=>{conns.set(c.peer,c);try{c.send({type:"pres",p:myPres})}catch(e){}fire(list().filter(x=>x.peer===c.peer));conOk();if(!host&&!done){done=true;res(api)}});
+  c.on("data",d=>{if(!d||typeof d!=="object")return;
+   if(d.type==="pres"&&d.p&&typeof d.p==="object"){pres[c.peer]=d.p;fire(list().filter(x=>x.peer===c.peer))}
+   else if(d.type==="ev"&&typeof d.topic==="string")(subs[d.topic]||[]).forEach(f=>f({topic:d.topic,data:d.data,peer:c.peer,isMe:false,sameTab:false,kind:"viewer",guest:false,by:null}))});
+  c.on("close",()=>{if(conns.delete(c.peer)){delete pres[c.peer];fire([],[{peer:c.peer}]);conOk()}});
+  c.on("error",()=>{});
+ };
+ const api={
+  emit:async(t,data)=>{const m={type:"ev",topic:t,data};conns.forEach(c=>{try{c.send(m)}catch(e){}});(subs[t]||[]).forEach(f=>f({topic:t,data,peer:"me",isMe:true,sameTab:true,kind:"viewer"}))},
+  on:(t,f)=>{(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(x=>x!==f)}},
+  presence:async p=>{myPres={...myPres,...p};conns.forEach(c=>{try{c.send({type:"pres",p:myPres})}catch(e){}});fire()},
+  peers:list,
+  onPeers:f=>{ps.push(f);setTimeout(()=>f({peers:list(),joined:list(),left:[],updated:[]}),0);return()=>{}},
+  onConnection:f=>{cs.push(f);setTimeout(()=>f(host||conns.size>0),0);return()=>{}},
+  connected:()=>host||conns.size>0,
+  leave:async()=>{try{peer.destroy()}catch(e){}}
+ };
+ peer=host?new P(name):new P();
+ peer.on("open",()=>{if(host){done=true;res(api)}else wire(peer.connect(name,{reliable:true}))});
+ peer.on("connection",c=>{if(host)wire(c);else c.close()});
+ peer.on("error",e=>{if(!done){done=true;try{peer.destroy()}catch(x){}rej(e)}});
+ peer.on("disconnected",()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});
+ setTimeout(()=>{if(!done){done=true;try{peer.destroy()}catch(x){}rej({type:"timeout"})}},15000);
+})}}
+R=typeof window.Peer==="function"?peerRoom():null;Rready=true;netMsg();
+}
+</script>
+</body>
+</html>
