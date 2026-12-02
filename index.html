@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ular Tangga Rindu</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -154,7 +154,7 @@ details ul{padding-left:20px;margin:8px 0 0}details li{margin-bottom:6px}
     <li>Setelah host menekan Mulai, dadu, pion, dan kartu muncul bersamaan di kedua HP. Masing-masing hanya bisa mengocok dadu saat gilirannya.</li>
     <li>Kotak <b style="color:var(--blue)">Truth</b>: jawab jujur. Kotak <b style="color:var(--red)">Dare</b>: lakukan tantangannya. Kotak <b>Pilih</b>: pasanganmu yang memilihkan Truth atau Dare untukmu.</li>
     <li>Kaki tangga: naik, tapi bayar dengan satu Truth. Kepala ular: turun, lalu lakukan satu Dare.</li>
-    <li>Tidak mau? Boleh lewati kartu, tapi pion mundur 3 kotak.</li>
+    <li>Kartunya kurang cocok? Tekan <b>Tukar tantangan</b> untuk menggantinya dengan kartu lain (Truth tetap Truth, Dare tetap Dare). Setiap kartu hanya bisa ditukar sekali.</li>
     <li>Yang pertama sampai kotak 36 (“Ketemu!”) menang, yang kalah dapat satu Dare penutup.</li>
     <li>Kata aman: siapa pun boleh bilang “pause” kapan saja, tanpa perlu alasan. Jangan memaksa, dan jangan kirim foto yang nantinya kamu sesali.</li>
    </ul></details>
@@ -281,9 +281,8 @@ function hostAct(a,from){
  if(!G||!a||typeof a!=="object")return;
  const may=p=>from===-1||from===p,u=G.ui;
  if(a.a==="roll"){if(G.over||u||!may(G.turn))return;doRoll()}
- else if(a.a==="done"||a.a==="skip"){if(!u||u.k!=="card"||u.id!==a.ui)return;const p=u.who;
-  if(a.a==="skip"){G.pos[p]=Math.max(1,G.pos[p]-3);logG(`${G.names[p]} melewati kartu dan mundur ke kotak ${G.pos[p]}.`)}
-  G.ui=null;G.turn=1-p}
+ else if(a.a==="done"){if(!u||u.k!=="card"||u.id!==a.ui)return;G.ui=null;G.turn=1-u.who}
+ else if(a.a==="swap"){if(!u||u.k!=="card"||u.id!==a.ui||u.sw)return;G.ui=mkCard(u.t,u.meta,u.who);G.ui.sw=1;logG(`${G.names[u.who]} menukar ${u.t==="T"?"Truth":"Dare"}-nya dengan kartu lain.`)}
  else if(a.a==="pick"){if(!u||u.k!=="pick"||u.id!==a.ui||!may(1-u.who)||(a.t!=="T"&&a.t!=="D"))return;G.ui=mkCard(a.t,`Kotak ${u.sq} · dipilihkan ${G.names[1-u.who]}`,u.who)}
  else if(a.a==="again"){if(from===1||!G.over)return;newGame(mkCode(),G.mode,G.names);commit();return}
  else return;
@@ -374,7 +373,7 @@ function showUi(g){
  const me=myP(),nm=i=>esc(g.names[i]);
  if(u.k==="card"){
   const mine=me===-1||me===u.who;
-  showM(`<div class="stamp" style="--c:${u.t==="T"?"var(--blue)":"var(--red)"}">${u.t==="T"?"Truth":"Dare"}</div><p class="meta">${esc(u.meta)} · ${esc(MN[g.mode])}</p><h3 id="mt">${mine&&me!==-1?"Untukmu, "+nm(u.who):"Untuk "+nm(u.who)}</h3><p class="q">${esc(u.q)}</p><div class="acts"><button class="btn pri" data-act="done" data-ui="${u.id}">Sudah, lanjut</button><button class="btn" data-act="skip" data-ui="${u.id}">Lewati (mundur 3)</button></div>${me!==-1&&!mine?`<p class="note">Kamu juga boleh menekan tombol setelah ${nm(u.who)} selesai.</p>`:""}`);
+  showM(`<div class="stamp" style="--c:${u.t==="T"?"var(--blue)":"var(--red)"}">${u.t==="T"?"Truth":"Dare"}</div><p class="meta">${esc(u.meta)} · ${esc(MN[g.mode])}</p><h3 id="mt">${mine&&me!==-1?"Untukmu, "+nm(u.who):"Untuk "+nm(u.who)}</h3><p class="q">${esc(u.q)}</p><div class="acts"><button class="btn pri" data-act="done" data-ui="${u.id}">Sudah, lanjut</button>${u.sw?"":`<button class="btn" data-act="swap" data-ui="${u.id}">Tukar tantangan</button>`}</div>${u.sw?`<p class="note">Kartu ini hasil tukar, jadi tidak bisa ditukar lagi.</p>`:""}${me!==-1&&!mine?`<p class="note">Kamu juga boleh menekan tombol setelah ${nm(u.who)} selesai.</p>`:""}`);
  }else if(u.k==="pick"){
   const chooser=1-u.who,mine=me===-1||me===chooser;
   showM(`<p class="meta">Kotak ${u.sq} · ${esc(MN[g.mode])}</p><h3 id="mt">${nm(chooser)}, pilihkan untuk ${nm(u.who)}!</h3>${mine?`<p class="note">${nm(u.who)} mendarat di kotak Pilih. Kamu yang menentukan: Truth atau Dare?</p><div class="pick"><button class="btn" data-act="pick" data-t="T" data-ui="${u.id}" style="color:var(--blue)">Truth</button><button class="btn" data-act="pick" data-t="D" data-ui="${u.id}" style="color:var(--red)">Dare</button></div>`:`<p class="note">Menunggu ${nm(chooser)} memilihkan Truth atau Dare untukmu…</p>`}`);
@@ -454,7 +453,7 @@ function clean(g){
  const o={ver:g.ver,code:g.code,mode:g.mode,names:g.names.map(v=>s(v).slice(0,16)),pos:g.pos.slice(),turn:g.turn,n:g.n,over:!!g.over,log:Array.isArray(g.log)?g.log.slice(0,7).map(s):[],ui:null,last:null};
  const u=g.ui;
  if(u&&typeof u==="object"&&int(u.id,0,1e9)){
-  if(u.k==="card"&&(u.t==="T"||u.t==="D")&&int(u.who,0,1))o.ui={id:u.id,k:"card",t:u.t,q:s(u.q),meta:s(u.meta),who:u.who};
+  if(u.k==="card"&&(u.t==="T"||u.t==="D")&&int(u.who,0,1))o.ui={id:u.id,k:"card",t:u.t,q:s(u.q),meta:s(u.meta),who:u.who,sw:!!u.sw};
   else if(u.k==="pick"&&int(u.sq,1,N)&&int(u.who,0,1))o.ui={id:u.id,k:"pick",sq:u.sq,who:u.who};
   else if(u.k==="win"&&int(u.w,0,1))o.ui={id:u.id,k:"win",w:u.w,q:s(u.q)};
  }
@@ -506,44 +505,60 @@ $("#f").addEventListener("submit",async e=>{
  try{
   if(tab==="host")await createRoom(n0||"Kamu",mode);
   else{const code=$("#jcode").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(code.length<4){m.textContent="Kode room belum benar. Isi 6 huruf/angka dari pasanganmu.";m.classList.remove("hide");go.disabled=false;return}await joinRoom(n0||"Sayang",code)}
- }catch(err){ROOM=null;NET="local";const ty=err&&err.type;m.textContent=ty==="peer-unavailable"?"Room tidak ditemukan. Cek kodenya, dan pastikan pasanganmu masih membuka ruang tunggu.":ty==="timeout"?"Koneksi terlalu lama. Coba lagi, atau ganti jaringan (misalnya dari data seluler ke Wi-Fi).":"Gagal terhubung ke room. Cek koneksi internet lalu coba lagi.";m.classList.remove("hide")}
+ }catch(err){ROOM=null;NET="local";const ty=err&&err.type;m.textContent=ty==="peer-unavailable"?"Room tidak ditemukan. Cek kodenya, dan pastikan pasanganmu masih membuka ruang tunggu.":ty==="timeout"?"Tidak bisa terhubung ke server game. Cek koneksi internet lalu coba lagi.":"Gagal terhubung ke room. Cek koneksi internet lalu coba lagi.";m.classList.remove("hide")}
  go.disabled=false;
 });
 document.addEventListener("keydown",e=>{if(e.key===" "&&!$("#game").classList.contains("hide")&&!$("#modal").classList.contains("on")&&e.target.tagName!=="INPUT"&&e.target.tagName!=="BUTTON"&&!$("#roll").disabled){e.preventDefault();act({a:"roll"})}});
 try{const n=JSON.parse(localStorage.getItem("utr-names")||"null");if(n){$("#n0").value=n[0]||"";$("#n1").value=n[1]||""}}catch(e){}
 setTab("host");face(1);
-// PeerJS adapter: same calls the game uses (emit/on/presence/peers/onPeers/onConnection/leave)
-function peerRoom(){return{join:(name,host)=>new Promise((res,rej)=>{
- const P=window.Peer;let peer,done=false,myPres={};const conns=new Map(),pres={},subs={},ps=[],cs=[];
- const list=()=>[{peer:"me",isMe:true,sameTab:true,kind:"viewer",guest:false,by:null,presence:myPres,updatedAt:0},...[...conns.keys()].map(id=>({peer:id,isMe:false,sameTab:false,kind:"viewer",guest:false,by:null,presence:pres[id]||{},updatedAt:0}))];
+// MQTT relay adapter: same calls the game uses (emit/on/presence/peers/onPeers/onConnection/leave).
+// Both phones talk through public MQTT brokers over WebSocket (port 443-style WSS), so it works on mobile data too.
+// Two brokers are used at once; messages carry an id and duplicates are dropped.
+const BROKERS=Array.isArray(window.UTR_BROKERS)?window.UTR_BROKERS:["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt"];
+const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+function mqttRoom(){return{join:(name,host)=>new Promise((res,rej)=>{
+ const me=rid(),topic="ular-tangga-rindu/v1/"+name,seen=new Set(),seenQ=[],peers=new Map(),subs={},ps=[],cs=[];
+ let myPres={},done=false,live=0,clients=[],hb=0,sw=0,to=0;
+ const list=()=>[{peer:"me",isMe:true,sameTab:true,kind:"viewer",guest:false,by:null,presence:myPres,updatedAt:0},...[...peers].map(([id,v])=>({peer:id,isMe:false,sameTab:false,kind:"viewer",guest:false,by:null,presence:v.p,updatedAt:v.t}))];
  const fire=(joined=[],left=[])=>{const arr=list();ps.forEach(f=>{try{f({peers:arr,joined,left,updated:[]})}catch(e){}})};
- const conOk=()=>cs.forEach(f=>{try{f(host||conns.size>0)}catch(e){}});
- const wire=c=>{
-  c.on("open",()=>{conns.set(c.peer,c);try{c.send({type:"pres",p:myPres})}catch(e){}fire(list().filter(x=>x.peer===c.peer));conOk();if(!host&&!done){done=true;res(api)}});
-  c.on("data",d=>{if(!d||typeof d!=="object")return;
-   if(d.type==="pres"&&d.p&&typeof d.p==="object"){pres[c.peer]=d.p;fire(list().filter(x=>x.peer===c.peer))}
-   else if(d.type==="ev"&&typeof d.topic==="string")(subs[d.topic]||[]).forEach(f=>f({topic:d.topic,data:d.data,peer:c.peer,isMe:false,sameTab:false,kind:"viewer",guest:false,by:null}))});
-  c.on("close",()=>{if(conns.delete(c.peer)){delete pres[c.peer];fire([],[{peer:c.peer}]);conOk()}});
-  c.on("error",()=>{});
+ const conOk=()=>cs.forEach(f=>{try{f(live>0)}catch(e){}});
+ const send=o=>{o.id=rid();o.from=me;const t=JSON.stringify(o);clients.forEach(c=>{if(c.connected)try{c.publish(topic,t,{qos:0})}catch(e){}})};
+ const stop=()=>{clearInterval(hb);clearInterval(sw);clearTimeout(to);clients.forEach(c=>{try{c.end(true)}catch(e){}})};
+ const checkHost=()=>{if(!host&&!done&&[...peers.values()].some(v=>v.p&&v.p.role==="host")){done=true;clearTimeout(to);res(api)}};
+ const onMsg=(t,payload)=>{
+  let d;try{d=JSON.parse(typeof payload==="string"?payload:new TextDecoder().decode(payload))}catch(e){return}
+  if(!d||typeof d!=="object"||typeof d.id!=="string"||typeof d.from!=="string"||d.from===me||seen.has(d.id))return;
+  seen.add(d.id);seenQ.push(d.id);if(seenQ.length>800)seen.delete(seenQ.shift());
+  if(d.type==="pres"&&d.p&&typeof d.p==="object"&&!Array.isArray(d.p)){
+   const isNew=!peers.has(d.from);peers.set(d.from,{p:d.p,t:Date.now()});
+   if(isNew){send({type:"pres",p:myPres});fire(list().filter(x=>x.peer===d.from))}else fire();checkHost();
+  }else if(d.type==="bye"){if(peers.delete(d.from))fire([],[{peer:d.from}])}
+  else if(d.type==="ev"&&typeof d.topic==="string"){const v=peers.get(d.from);if(v)v.t=Date.now();
+   (subs[d.topic]||[]).forEach(f=>{try{f({topic:d.topic,data:d.data,peer:d.from,isMe:false,sameTab:false,kind:"viewer",guest:false,by:null})}catch(e){}})}
  };
  const api={
-  emit:async(t,data)=>{const m={type:"ev",topic:t,data};conns.forEach(c=>{try{c.send(m)}catch(e){}});(subs[t]||[]).forEach(f=>f({topic:t,data,peer:"me",isMe:true,sameTab:true,kind:"viewer"}))},
+  emit:async(t,data)=>{send({type:"ev",topic:t,data});(subs[t]||[]).forEach(f=>f({topic:t,data,peer:"me",isMe:true,sameTab:true,kind:"viewer"}))},
   on:(t,f)=>{(subs[t]=subs[t]||[]).push(f);return()=>{subs[t]=subs[t].filter(x=>x!==f)}},
-  presence:async p=>{myPres={...myPres,...p};conns.forEach(c=>{try{c.send({type:"pres",p:myPres})}catch(e){}});fire()},
+  presence:async p=>{myPres={...myPres,...p};send({type:"pres",p:myPres});fire()},
   peers:list,
   onPeers:f=>{ps.push(f);setTimeout(()=>f({peers:list(),joined:list(),left:[],updated:[]}),0);return()=>{}},
-  onConnection:f=>{cs.push(f);setTimeout(()=>f(host||conns.size>0),0);return()=>{}},
-  connected:()=>host||conns.size>0,
-  leave:async()=>{try{peer.destroy()}catch(e){}}
+  onConnection:f=>{cs.push(f);setTimeout(()=>f(live>0),0);return()=>{}},
+  connected:()=>live>0,
+  leave:async()=>{send({type:"bye"});setTimeout(stop,150)}
  };
- peer=host?new P(name):new P();
- peer.on("open",()=>{if(host){done=true;res(api)}else wire(peer.connect(name,{reliable:true}))});
- peer.on("connection",c=>{if(host)wire(c);else c.close()});
- peer.on("error",e=>{if(!done){done=true;try{peer.destroy()}catch(x){}rej(e)}});
- peer.on("disconnected",()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}});
- setTimeout(()=>{if(!done){done=true;try{peer.destroy()}catch(x){}rej({type:"timeout"})}},15000);
+ clients=BROKERS.map(u=>{
+  let c;try{c=window.mqtt.connect(u,{clientId:"utr_"+me+"_"+Math.random().toString(36).slice(2,6),clean:true,connectTimeout:8000,reconnectPeriod:3000,keepalive:30})}catch(e){return null}
+  c._up=false;
+  c.on("connect",()=>{if(!c._up){c._up=true;live++}c.subscribe(topic,{qos:0},()=>{send({type:"pres",p:myPres});if(host&&!done){done=true;clearTimeout(to);res(api)}});conOk()});
+  c.on("close",()=>{if(c._up){c._up=false;live--;conOk()}});
+  c.on("error",()=>{});c.on("message",onMsg);
+  return c;
+ }).filter(Boolean);
+ hb=setInterval(()=>send({type:"pres",p:myPres}),4000);
+ sw=setInterval(()=>{const now=Date.now(),gone=[];peers.forEach((v,k)=>{if(now-v.t>14000){peers.delete(k);gone.push({peer:k})}});if(gone.length)fire([],gone)},3000);
+ to=setTimeout(()=>{if(!done){done=true;stop();rej({type:live>0?"peer-unavailable":"timeout"})}},12000);
 })}}
-R=typeof window.Peer==="function"?peerRoom():null;Rready=true;netMsg();
+R=window.mqtt&&typeof window.mqtt.connect==="function"?mqttRoom():null;Rready=true;netMsg();
 }
 </script>
 </body>
